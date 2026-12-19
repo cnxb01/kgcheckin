@@ -1,6 +1,19 @@
 # 酷狗签到
 
-GitHub Actions 实现 `酷狗概念VIP` 自动签到，每天领取总计 `两天酷狗概念VIP`
+GitHub Actions 实现 `酷狗概念VIP` 自动签到，每天领取总计 `两天酷狗概念VIP`，并同步完成酷狗概念版「概念币」自动签到
+
+## 功能
+
+每次运行会为 `USERINFO` 中每个账号依次执行：
+
+1. **概念 VIP 领取**（原有）：听歌领 1 天 VIP + 广告领取最多 8 次 VIP，输出 VIP 到期时间
+2. **概念币领取**（新增，移植自 [kugou-concept-sign](https://github.com/forfengyun/echomusic-luo-plugins) 插件）：
+   - 每日签到：取当日签到凭证完成签到，累计签到天数
+   - 概念币任务：`system/profile` 动态任务 + 内置固定渠道（刷创意视频、直达广告任务等），逐个连领直至服务端返回 `50003 已达上限`
+   - 每日抽奖：`lottery/info` 有剩余机会时自动抽完
+   - 输出概念币余额变化（净增多少）
+
+两部分相互独立：概念币流程异常只会写入通知，不影响原有 VIP 领取结果与失败判定。
 
 登录后即可使用，目前提供二维码登录(推荐)和手机号登录(一个手机号绑定多个账号无法登录，见 [多账号登录问题](https://github.com/MakcRe/KuGouMusicApi/issues/51))
 
@@ -81,7 +94,7 @@ GitHub Actions 实现 `酷狗概念VIP` 自动签到，每天领取总计 `两�
    | 邮箱 SMTP | `MAIL_PASS` | 发件邮箱授权码（非登录密码） |
    | 邮箱 SMTP | `MAIL_TO` | 收件邮箱地址 |
 
-   通知内容包含：运行日期、账号数量、成功/失败统计、各账号听歌领取状态、VIP 领取次数、VIP 到期时间、错误信息等。
+   通知内容包含：运行日期、账号数量、成功/失败统计、各账号听歌领取状态、VIP 领取次数、VIP 到期时间、概念币签到与任务/抽奖/余额情况、错误信息等。
 
 API源代码来自 [MakcRe/KuGouMusicApi](https://github.com/MakcRe/KuGouMusicApi) ~~图省事直接搬来~~
 

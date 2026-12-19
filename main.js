@@ -3,6 +3,7 @@ import { hasSecretWriteToken, setRepoSecret } from "./utils/githubSecrets.js";
 import { maskDisplayName, maskIdentifier, sanitizeForLog, summarizeResponse } from "./utils/safeLog.js";
 import { sendNotify } from "./utils/notify.js";
 import { close_api, delay, send, startService, waitForApi } from "./utils/utils.js";
+import { claimConceptCoin, conceptSummaryOf } from "./utils/conceptCoin.js";
 
 async function main() {
 
@@ -58,6 +59,7 @@ async function main() {
             listen: '账号不存在',
             vipClaim: '0/8',
             vipExpiry: '未知',
+            concept: '未执行',
             error: 'token过期或账号不存在'
           })
           hasError = true
@@ -135,12 +137,25 @@ async function main() {
           hasError = true
         }
 
+        // 概念币签到（每日签到 + 概念币任务 + 每日抽奖）
+        // 与 VIP 领取相互独立：异常只记录到通知里，不影响上面的 VIP 结果
+        printYellow("开始领取概念币...")
+        let conceptText = '未执行'
+        try {
+          const concept = await claimConceptCoin(user)
+          conceptText = conceptSummaryOf(concept)
+        } catch (err) {
+          conceptText = `异常: ${err && err.message ? err.message : String(err)}`
+          printRed(`概念币处理异常: ${conceptText}`)
+        }
+
         notifyResults.push({
           nickname: safeNickname,
           status: listenStatus === '失败' || claimCount === 0 ? '部分失败' : '成功',
           listen: listenStatus,
           vipClaim: `${claimCount}/${claimTotal}`,
           vipExpiry,
+          concept: conceptText,
           error: ''
         })
       } catch (err) {
@@ -153,6 +168,7 @@ async function main() {
           listen: '异常',
           vipClaim: '0/8',
           vipExpiry: '未知',
+          concept: '未执行',
           error: err && err.message ? err.message : String(err)
         })
         hasError = true
@@ -195,6 +211,7 @@ async function main() {
     content += `  🎵 听歌领取: ${r.listen}\n`
     content += `  🎁 VIP领取: ${r.vipClaim} 次\n`
     content += `  ⏰ VIP到期: ${r.vipExpiry}\n`
+    content += `  🪙 概念币: ${r.concept || '未执行'}\n`
     if (r.error) {
       content += `  ⚠️ 错误: ${r.error}\n`
     }
