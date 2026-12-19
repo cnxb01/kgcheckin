@@ -617,6 +617,18 @@ async function claimConceptCoin(user) {
     }
   }
 
+  // 把服务端返回的任务与进度打一行，便于区分「任务都已完成」和「接口没下发任务」
+  if (tasks.length) {
+    const brief = tasks.map((t) => {
+      const progress = t.max > 0 ? `${t.done}/${t.max}` : `${t.done}`
+      const flag = t.open === 0 ? '，未开放' : t.max > 0 && t.done >= t.max ? '，已完成' : ''
+      return `${t.name || '任务' + t.id} ${progress}${flag}`
+    })
+    printYellow(`【概念币】任务列表 ${tasks.length} 项：${brief.join('；')}`)
+  } else {
+    printYellow('【概念币】任务列表为空（尝试固定渠道兜底）')
+  }
+
   for (const task of tasks) {
     if (task.open === 0) continue
     if (task.max > 0 && task.done >= task.max) continue
