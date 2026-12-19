@@ -16,7 +16,7 @@
  * 切 lite 会影响会员接口）。
  */
 import crypto from 'node:crypto'
-import { printBlue, printGreen, printRed, printYellow } from './colorOut.js'
+import { printBlue, printGreen, printRed, printYellow, printGrey } from './colorOut.js'
 import { delay } from './utils.js'
 
 const HOST = 'https://gateway.kugou.com'
@@ -278,7 +278,8 @@ async function detectProfile(user, dev) {
       const res = await request(profile, user, dev, 'GET', PATHS.userInfo, { query: profileQuery(profile) })
       const j = jOf(res)
       const ok = okOf(res)
-      const detail = ok ? 'OK' : `${j.errcode !== undefined ? j.errcode : 'http' + res.http}${j.error ? ' ' + j.error : ''}`
+      // 只记错误码，不带服务端的「请先登录」文案：探测某套参数失败不代表 token 失效
+      const detail = ok ? 'OK' : String(j.errcode !== undefined ? j.errcode : 'http' + res.http)
       trail.push(`${profile.name}=${detail}`)
       if (ok) return { profile, trail }
     } catch (err) {
@@ -580,16 +581,20 @@ async function claimConceptCoin(user) {
   const dev = deviceOf(user)
   const detected = await detectProfile(user, dev)
   if (!detected.profile) {
-    const text = `鉴权失败：${detected.trail.join('；')}`
+    const text = `鉴权失败：所有候选签名参数均被拒绝（${detected.trail.join('；')}）`
     printRed(`【概念币】${text}`)
-    printYellow('【概念币】概念版接口不接受当前 token 的签名组合；请确认扫码登录的是酷狗概念版（或重新登录后再试）')
+    printYellow('【概念币】11002 表示该套签名参数不接受当前 token，不等于 token 已过期；若全部被拒，请确认扫码登录的是酷狗概念版（或重新登录后再试）')
     result.ok = false
     result.errors.push(text)
     return result
   }
   const profile = detected.profile
   result.profile = profile.name
-  printYellow(`【概念币】鉴权方式：${profile.name}（${detected.trail.join('；')}）`)
+  printGreen(`【概念币】鉴权通过：${profile.name} 签名参数`)
+  // 探测明细默认不展示；需要排查时设 CONCEPT_DEBUG=1
+  if (String(process.env.CONCEPT_DEBUG || '').trim()) {
+    printGrey(`【概念币】鉴权探测明细：${detected.trail.join('；')}`)
+  }
   const ctx = { profile, user, dev }
 
   result.balanceBefore = await getCoinBalance(ctx)
